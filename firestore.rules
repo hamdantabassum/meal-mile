@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isRole(role) { return signedIn() && me().role == role; }
+    // the coordinator may also use every other page
+    function can(role) { return signedIn() && (me().role == role || me().role == 'coordinator'); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isRole('coordinator'));
+      // The coordinator role can only be set by hand in the Firebase console.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role in ['donor', 'volunteer', 'family']
+        && request.resource.data.verified == false;
+      allow update: if isRole('coordinator') && changed().hasOnly(['verified']);
+      // switch between the three open roles; never to or from coordinator
+      allow update: if signedIn() && request.auth.uid == uid
+        && resource.data.role != 'coordinator'
+        && request.resource.data.role in ['donor', 'volunteer', 'family']
+        && changed().hasOnly(['role']);
+    }
+
+    match /donations/{id} {
+      allow read: if signedIn();
+      allow create: if can('donor')
+        && request.resource.data.donorId == request.auth.uid
+        && request.resource.data.status == 'posted'
+        && request.resource.data.volunteerId == null
+        && request.resource.data.requestId == null;
+      // coordinator links a family request
+      allow update: if isRole('coordinator') && changed().hasOnly(['requestId']);
+      // a verified volunteer claims an unclaimed pickup
+      allow update: if can('volunteer') && (me().verified == true || me().role == 'coordinator')
+        && resource.data.status == 'posted'
+        && request.resource.data.status == 'claimed'
+        && request.resource.data.volunteerId == request.auth.uid
+        && changed().hasOnly(['status', 'volunteerId']);
+      // only that volunteer moves it forward
+      allow update: if signedIn() && resource.data.volunteerId == request.auth.uid
+        && changed().hasOnly(['status'])
+        && ((resource.data.status == 'claimed' && request.resource.data.status == 'picked_up')
+          || (resource.data.status == 'picked_up' && request.resource.data.status == 'delivered'));
+    }
+
+    match /requests/{id} {
+      allow read: if signedIn() && (resource.data.familyId == request.auth.uid || isRole('coordinator'));
+      allow create: if can('family')
+        && request.resource.data.familyId == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.donationId == null;
+      allow update: if isRole('coordinator') && changed().hasOnly(['status', 'donationId']);
+
+      match /private/contact {
+        function parent() { return get(/databases/$(database)/documents/requests/$(id)).data; }
+        function delivering() {
+          let donation = get(/databases/$(database)/documents/donations/$(parent().donationId)).data;
+          return donation.volunteerId == request.auth.uid && donation.status in ['claimed', 'picked_up'];
+        }
+        allow create: if signedIn()
+          && getAfter(/databases/$(database)/documents/requests/$(id)).data.familyId == request.auth.uid;
+        allow read: if signedIn() && (parent().familyId == request.auth.uid
+          || isRole('coordinator')
+          || (parent().donationId != null && delivering()));
+      }
+    }
+  }
+}

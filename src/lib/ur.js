@@ -158,6 +158,7 @@ export const UR = {
   'Missed pickups': 'رہ جانے والے پک اپ',
   'Donations to match': 'میچ کے منتظر عطیات',
   'Nothing to match.': 'میچ کے لیے کچھ نہیں۔',
+  'Food requests': 'کھانے کی درخواستیں',
   'Medical requests': 'طبی درخواستیں',
   'None waiting.': 'کوئی منتظر نہیں۔',
 
@@ -167,5 +168,6 @@ export const UR = {
   'Remove photo': 'تصویر ہٹا دیں',
   'Closest open request ({km} km).': 'سب سے قریبی درخواست ({km} کلومیٹر)۔',
   'Gemini was unavailable.': 'جیمنائی دستیاب نہیں تھا۔',
+  'You posted this food, so another volunteer has to deliver it.': 'یہ کھانا آپ نے پوسٹ کیا ہے، اس لیے کوئی اور رضاکار پہنچائے گا۔',
   'Someone else has already claimed this pickup.': 'یہ پک اپ کوئی اور لے چکا ہے۔',
 };

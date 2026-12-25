@@ -87,6 +87,24 @@ function Medical({ request }) {
   );
 }
 
+// A food request waiting for a donation.
+function FoodRequest({ request }) {
+  const [contact, setContact] = useState(null);
+  const [run, error] = useAction();
+  useEffect(() => {
+    run(async () => setContact(await store.get(`requests/${request.id}/private/contact`)));
+  }, [request.id, request.area, request.people]);
+  return (
+    <article className="card">
+      <Status value={request.status} />
+      <h3>{t('Food help · {n} people', { n: request.people })} · {request.area}</h3>
+      {contact && <p className="private">{contact.name} · <a href={`tel:${contact.phone}`} dir="ltr">{contact.phone}</a><br />{contact.address}<br />{contact.details}</p>}
+      {contact && <WhatsApp phone={contact.phone} label={t('WhatsApp family')} message={t('Assalam o alaikum, this is MealMile about your help request.')} />}
+      <ErrorText error={error} />
+    </article>
+  );
+}
+
 function Volunteers() {
   const { items } = useCollection('users', 'role', 'volunteer');
   const [run, error] = useAction();
@@ -112,6 +130,7 @@ export default function Coordinator() {
   const unmatched = donations.items.filter((d) => !d.requestId && d.status !== 'delivered' && !isExpired(d));
   const missed = donations.items.filter((d) => isMissed(d));
   const medical = requests.items.filter((r) => r.type === 'medical' && r.status === 'open');
+  const food = requests.items.filter((r) => r.type === 'food' && r.status === 'open');
   const count = (list, fn) => list.filter(fn).length;
 
   return (
@@ -128,6 +147,9 @@ export default function Coordinator() {
       {unmatched.map((d) => <Match key={d.id} donation={d} requests={requests.items} />)}
       </section>
       <section>
+      <h2>{t('Food requests')}</h2>
+      {food.length === 0 && <Empty>{t('None waiting.')}</Empty>}
+      {food.map((r) => <FoodRequest key={r.id} request={r} />)}
       <h2>{t('Medical requests')}</h2>
       {medical.length === 0 && <Empty>{t('None waiting.')}</Empty>}
       {medical.map((r) => <Medical key={r.id} request={r} />)}

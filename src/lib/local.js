@@ -73,6 +73,7 @@ export default {
     const db = load();
     const d = db[`donations/${id}`];
     if (d?.status !== 'posted') throw new Error('Someone else has already claimed this pickup.');
+    if (d.donorId === uid) throw new Error('You posted this food, so another volunteer has to deliver it.');
     db[`donations/${id}`] = { ...d, status: 'claimed', volunteerId: uid };
     save(db);
   },

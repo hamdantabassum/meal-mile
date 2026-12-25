@@ -71,7 +71,9 @@ export default function Volunteer({ user }) {
       <section>
       <h2>{t('Available pickups')}</h2>
       {open.length === 0 && <Empty>{t('No pickups right now. Check back soon.')}</Empty>}
-      {open.map((d) => card(d, <button disabled={busy} onClick={() => run(() => store.claim(d.id, user.uid))}>{t('Claim pickup')}</button>))}
+      {open.map((d) => card(d, d.donorId === user.uid
+        ? <p>{t('You posted this food, so another volunteer has to deliver it.')}</p>
+        : <button disabled={busy} onClick={() => run(() => store.claim(d.id, user.uid))}>{t('Claim pickup')}</button>))}
       </section>
       <section>
       <h2>{t('My deliveries')}</h2>

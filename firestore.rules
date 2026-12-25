@@ -44,6 +44,8 @@ service cloud.firestore {
       // a verified volunteer claims an unclaimed pickup
       allow update: if can('volunteer') && (me().verified == true || me().role == 'coordinator')
         && resource.data.status == 'posted'
+        // nobody delivers their own donation
+        && resource.data.donorId != request.auth.uid
         && request.resource.data.status == 'claimed'
         && request.resource.data.volunteerId == request.auth.uid
         && changed().hasOnly(['status', 'volunteerId']);

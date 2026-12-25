@@ -121,3 +121,40 @@ body { background: url('./bg/waves.svg') center bottom / 100% 45vh no-repeat fix
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
   @keyframes float { 50% { transform: translateY(-6px); } }
 }
+
+.signin { max-width: 26rem; margin: 1.5rem auto; text-align: center; justify-items: center; padding: 2.25rem 2rem; border-top: 6px solid var(--main); box-shadow: 0 18px 40px #16321f24; }
+.signin h2 { font-size: 1.6rem; }
+.signin p, .signin small { color: var(--muted); }
+button.google { width: 100%; display: flex; align-items: center; justify-content: center; gap: .75rem; background: #fff; color: #1f1f1f; border: 1px solid #c4c7c5; border-radius: 99px; }
+
+.gate { display: grid; place-items: center; }
+.gate .signin { width: 100%; }
+.welcome { border: 0; border-radius: 20px; padding: 2rem; width: min(24rem, calc(100vw - 2rem)); text-align: center; color: var(--text); box-shadow: 0 24px 60px #0004; }
+.welcome[open] { display: grid; gap: .7rem; }
+.welcome::backdrop { background: #0f3d2399; }
+.welcome h2, .welcome p { margin: 0; }
+
+/* sign-up card: dark forest */
+.signin { background: #0f3d23; color: #fff; border: 1px solid #2c6a47; box-shadow: 0 20px 44px #0f3d2359; }
+.signin p, .signin small { color: #cfe8c4; }
+.signin .logo { color: #fff; }
+.signin .logo rect { fill: #ddf0c8; }
+.signin .logo path:first-of-type { fill: #14532f; }
+.signin .logo path:last-of-type { stroke: #1f7a45; }
+.signin button.google { background: #ddf0c8; color: #14532f; border-color: #ddf0c8; border-radius: 12px; }
+.signin button:focus-visible { outline-color: #ddf0c8; }
+
+/* actions, photos, WhatsApp, language */
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.actions button { flex: 1 1 9rem; }
+button.ghost.danger { color: #a32020; border-color: #a32020; }
+.food-photo { width: 100%; max-height: 14rem; object-fit: cover; border-radius: 10px; }
+.button.whatsapp { background: #128c4b; border-color: #128c4b; color: #fff; text-align: center; justify-self: start; }
+.check { display: flex; align-items: center; gap: .5rem; }
+.check input { width: auto; }
+button.lang { padding: .45rem .8rem; }
+[dir="rtl"] body { line-height: 1.9; }
+[dir="rtl"] [type="tel"] { text-align: right; }
+
+/* Urdu text sits on the left of banners so it does not cover the art on the right */
+[dir="rtl"] .banner, [dir="rtl"] .hero .wrap { text-align: left; }

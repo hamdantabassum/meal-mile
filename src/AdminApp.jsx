@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { store } from './lib/store.js';
 import AdminLogin from './screens/AdminLogin.jsx';
 import Coordinator from './screens/Coordinator.jsx';
-import { ErrorText, Logo, useAction } from './ui.jsx';
+import { t } from './lib/i18n.js';
+import { ErrorText, LangButton, Logo, useAction } from './ui.jsx';
 
 // Who may read and change what is enforced by firestore.rules, not by this page.
 export default function AdminApp() {
@@ -10,7 +11,7 @@ export default function AdminApp() {
   const [run, error] = useAction();
   useEffect(() => store.onUser(setUser), []);
 
-  if (user === undefined) return <p className="loading">Loading…</p>;
+  if (user === undefined) return <p className="loading">{t('Loading…')}</p>;
   if (user?.role !== 'coordinator') {
     return (
       <>
@@ -23,19 +24,20 @@ export default function AdminApp() {
     <>
       <header className="topbar admin-bar">
         <div className="wrap">
-          <span className="home"><Logo /> <em className="status">Admin</em></span>
-          <button className="ghost" onClick={() => run(store.signOut)}>Sign out</button>
+          <span className="home"><Logo /> <em className="status">{t('Admin')}</em></span>
+          <LangButton />
+          <button className="ghost" onClick={() => run(store.signOut)}>{t('Sign out')}</button>
         </div>
       </header>
       <main className="wrap dashboard">
         <div className="banner coordinator">
-          <h1>Admin desk</h1>
-          <p className="lead">Verify volunteers and match food with families.</p>
+          <h1>{t('Admin desk')}</h1>
+          <p className="lead">{t('Verify volunteers and match food with families.')}</p>
         </div>
         <ErrorText error={error} />
         <Coordinator />
       </main>
-      <footer><div className="wrap">MealMile team only</div></footer>
+      <footer><div className="wrap">{t('MealMile team only')}</div></footer>
     </>
   );
 }

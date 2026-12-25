@@ -59,7 +59,10 @@ export default function createFirebase(env) {
     get: async (path) => (await getDoc(doc(db, path))).data() ?? null,
     async write(ops) {
       const batch = writeBatch(db);
-      for (const { path, data, merge } of ops) batch.set(doc(db, path), data, { merge: !!merge });
+      for (const { path, data, merge, remove } of ops) {
+        if (remove) batch.delete(doc(db, path));
+        else batch.set(doc(db, path), data, { merge: !!merge });
+      }
       await batch.commit();
     },
     async claim(id, uid) {

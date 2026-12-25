@@ -23,8 +23,18 @@ service cloud.firestore {
     }
 
     match /donations/{id} {
+      // a photo is a small embedded image, never a link to another site
+      function photoOk() {
+        let photo = request.resource.data.get('photo', '');
+        return photo is string && photo.size() < 300000 && (photo == '' || photo.matches('data:image/.*'));
+      }
+      // the donor's own post that nobody has claimed or been matched to
+      function untouched() {
+        return signedIn() && resource.data.donorId == request.auth.uid
+          && resource.data.status == 'posted' && resource.data.requestId == null;
+      }
       allow read: if signedIn();
-      allow create: if can('donor')
+      allow create: if can('donor') && photoOk()
         && request.resource.data.donorId == request.auth.uid
         && request.resource.data.status == 'posted'
         && request.resource.data.volunteerId == null
@@ -37,11 +47,32 @@ service cloud.firestore {
         && request.resource.data.status == 'claimed'
         && request.resource.data.volunteerId == request.auth.uid
         && changed().hasOnly(['status', 'volunteerId']);
+      // the donor may correct or cancel it while it is untouched
+      allow update: if untouched() && photoOk()
+        && changed().hasOnly(['food', 'servings', 'address', 'area', 'lat', 'lng', 'pickupAt', 'bestBefore', 'photo']);
+      allow delete: if untouched();
+      // a volunteer who cannot go gives the pickup back before collecting it
+      allow update: if signedIn() && resource.data.volunteerId == request.auth.uid
+        && resource.data.status == 'claimed'
+        && request.resource.data.status == 'posted'
+        && request.resource.data.volunteerId == null
+        && changed().hasOnly(['status', 'volunteerId']);
       // only that volunteer moves it forward
       allow update: if signedIn() && resource.data.volunteerId == request.auth.uid
         && changed().hasOnly(['status'])
         && ((resource.data.status == 'claimed' && request.resource.data.status == 'picked_up')
           || (resource.data.status == 'picked_up' && request.resource.data.status == 'delivered'));
+
+      // the donor's phone number
+      match /private/contact {
+        function parent() { return get(/databases/$(database)/documents/donations/$(id)).data; }
+        allow create, update: if signedIn()
+          && getAfter(/databases/$(database)/documents/donations/$(id)).data.donorId == request.auth.uid;
+        allow delete: if signedIn() && parent().donorId == request.auth.uid;
+        allow read: if signedIn() && (parent().donorId == request.auth.uid
+          || isRole('coordinator')
+          || (parent().volunteerId == request.auth.uid && parent().status in ['claimed', 'picked_up']));
+      }
     }
 
     match /requests/{id} {
@@ -51,6 +82,11 @@ service cloud.firestore {
         && request.resource.data.status == 'open'
         && request.resource.data.donationId == null;
       allow update: if isRole('coordinator') && changed().hasOnly(['status', 'donationId']);
+      // the family may correct or withdraw a request that is still waiting
+      allow update: if signedIn() && resource.data.familyId == request.auth.uid
+        && resource.data.status == 'open'
+        && changed().hasOnly(['type', 'people', 'area', 'lat', 'lng']);
+      allow delete: if signedIn() && resource.data.familyId == request.auth.uid && resource.data.status == 'open';
 
       match /private/contact {
         function parent() { return get(/databases/$(database)/documents/requests/$(id)).data; }
@@ -60,6 +96,7 @@ service cloud.firestore {
         }
         allow create: if signedIn()
           && getAfter(/databases/$(database)/documents/requests/$(id)).data.familyId == request.auth.uid;
+        allow update, delete: if signedIn() && parent().familyId == request.auth.uid && parent().status == 'open';
         allow read: if signedIn() && (parent().familyId == request.auth.uid
           || isRole('coordinator')
           || (parent().donationId != null && delivering()));

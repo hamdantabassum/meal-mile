@@ -63,7 +63,10 @@ export default {
   get: async (path) => load()[path] ?? null,
   async write(ops) {
     const db = load();
-    for (const { path, data, merge } of ops) db[path] = merge ? { ...db[path], ...data } : data;
+    for (const { path, data, merge, remove } of ops) {
+      if (remove) delete db[path];
+      else db[path] = merge ? { ...db[path], ...data } : data;
+    }
     save(db);
   },
   async claim(id, uid) {
